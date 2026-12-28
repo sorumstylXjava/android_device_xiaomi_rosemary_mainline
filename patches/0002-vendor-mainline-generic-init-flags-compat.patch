@@ -1,0 +1,70 @@
+diff --git a/services/generic_init/Android.bp b/services/generic_init/Android.bp
+index b338bfa..170ac76 100644
+--- a/services/generic_init/Android.bp
++++ b/services/generic_init/Android.bp
+@@ -98,6 +98,7 @@ soong_config_module_type {
+ 
+ libgeneric_init_cc_defaults {
+     name: "generic_init_defaults",
++    export_include_dirs: ["."],
+     sanitize: {
+         misc_undefined: ["signed-integer-overflow"],
+     },
+@@ -164,7 +165,6 @@ libgeneric_init_cc_defaults {
+         },
+     },
+     static_libs: [
+-        "libapexd_flags",
+         "libinit_flags",
+         "libavb",
+         "libavf_cc_flags",
+@@ -236,7 +236,6 @@ cc_defaults {
+     },
+     static_libs: [
+         "libinit_flags",
+-        "libueventd_flags",
+     ],
+ 
+     target: {
+@@ -342,7 +341,6 @@ cc_defaults {
+     ],
+ 
+     static_libs: [
+-        "libapexd_flags",
+         "libfs_avb",
+         "libavf_cc_flags",
+         "libfs_mgr",
+@@ -364,7 +362,6 @@ cc_defaults {
+         "libbootloader_message",
+     ] + [
+         "libinit_flags",
+-        "libueventd_flags",
+     ],
+     proto: {
+         type: "lite",
+diff --git a/services/generic_init/com_android_apex_flags.h b/services/generic_init/com_android_apex_flags.h
+new file mode 100644
+index 0000000..fd4c988
+--- /dev/null
++++ b/services/generic_init/com_android_apex_flags.h
+@@ -0,0 +1,7 @@
++#pragma once
++// Compatibility shim for trees without the com.android.apex.flags aconfig
++// declaration. Upstream release configs (cp2a/trunk_staging) enable
++// mount_before_data as a fixed read-only flag.
++namespace com::android::apex::flags {
++constexpr bool mount_before_data() { return true; }
++}  // namespace com::android::apex::flags
+diff --git a/services/generic_init/com_android_ueventd_flags.h b/services/generic_init/com_android_ueventd_flags.h
+new file mode 100644
+index 0000000..f5d38d1
+--- /dev/null
++++ b/services/generic_init/com_android_ueventd_flags.h
+@@ -0,0 +1,7 @@
++#pragma once
++// Compatibility shim for trees without the com.android.ueventd.flags aconfig
++// declaration. Coldboot parallelism is disabled (generic_init uses its own
++// sequential runner in coldboot.cpp).
++namespace com::android::ueventd::flags {
++constexpr bool enable_threadpool_coldboot() { return false; }
++}  // namespace com::android::ueventd::flags
