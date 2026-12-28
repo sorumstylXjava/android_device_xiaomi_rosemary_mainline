@@ -45,6 +45,10 @@ BOARD_MESA3D_GALLIUM_DRIVERS += panfrost softpipe
 # Inherit from mainline/common
 include device/mainline/common/BoardConfigMainlineCommon.mk
 
+# vendor_light_prop is used by mainline/common vendor_init.te; mainline/common
+# only adds this dir when LINEAGE_BUILD is empty, so add it for this build.
+BOARD_VENDOR_SEPOLICY_DIRS += device/mainline/common/sepolicy/vendor/lineage
+
 # Architecture (MT6785: 2x Cortex-A76 + 6x Cortex-A55, ARMv8.2-A)
 TARGET_ARCH := arm64
 TARGET_ARCH_VARIANT := armv8-2a-dotprod
@@ -117,9 +121,9 @@ BOARD_MAIN_PARTITION_LIST := \
     product \
     vendor
 
-BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4
-BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := ext4
-BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := f2fs
 
