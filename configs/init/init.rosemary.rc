@@ -1,0 +1,31 @@
+#
+# Copyright (C) 2022-2026 The LineageOS Project
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+import /vendor/etc/init/hw/init.mainline.rc
+
+on fs
+    mount_all /vendor/etc/fstab.mt6785 --early
+
+on late-fs
+    mount_all /vendor/etc/fstab.mt6785 --late
+
+on post-fs-data
+    mkdir /data/vendor/mainline_audio 0770 audioserver audio
+    setprop vold.post_fs_data_done 1
+
+on property:sys.boot_completed=1
+    swapon_all /vendor/etc/fstab.mt6785
+
+# Persist all logcat buffers across bootloops for bringup diagnostics.
+on boot
+    start boot_log
+
+service boot_log /system/bin/logcat -b all -v threadtime -f /metadata/boot_log.txt -r 4096 -n 4
+    class main
+    user root
+    group root system log
+    disabled
+    oneshot

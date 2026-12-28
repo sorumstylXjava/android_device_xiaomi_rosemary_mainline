@@ -1,0 +1,10 @@
+# Xiaomi rosemary mainline vendor properties
+ro.sf.lcd_density=440
+
+# minigbm-upstream generic dumb backend; /dev/dri card ordering is verified on-device
+vendor.minigbm.generic_backend=dumb_generic
+
+# Encryption / DRM / incremental
+ro.crypto.volume.filenames_mode=aes-256-cts
+drm.service.enabled=true
+ro.incremental.enable=1

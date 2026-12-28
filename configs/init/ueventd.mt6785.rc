@@ -1,0 +1,10 @@
+#
+# Copyright (C) 2022-2026 The LineageOS Project
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# Common nodes (/dev/dri/*, /dev/iio:device*, /dev/ttyS*, /dev/rfkill, etc.)
+# are already declared in device/mainline/common/init/ueventd.rc.
+firmware_directories /vendor/firmware/ /odm/firmware/
+modalias_handling enabled

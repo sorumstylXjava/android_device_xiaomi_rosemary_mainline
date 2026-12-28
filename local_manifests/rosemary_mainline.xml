@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="mainline"
+          fetch="https://github.com/me-cafebabe-aosp-mainline/"
+          revision="lineage-24.0" />
+  <remote name="rosemary"
+          fetch="https://github.com/sorumstylXjava/"
+          revision="main" />
+  <remote name="lineage-upstream"
+          fetch="https://github.com/"
+          revision="lineage-24.0" />
+
+  <!-- Rosemary mainline device + vendor trees -->
+  <project path="device/xiaomi/rosemary_mainline"
+           name="android_device_xiaomi_rosemary_mainline"
+           remote="rosemary"
+           revision="main" />
+  <project path="vendor/xiaomi/rosemary_mainline"
+           name="android_vendor_xiaomi_rosemary_mainline"
+           remote="rosemary"
+           revision="main" />
+
+  <!-- Mainline common stack and its build dependencies -->
+  <project path="device/mainline/common"
+           name="android_device_mainline_common"
+           remote="mainline" />
+  <project path="hardware/mainline/common"
+           name="android_hardware_mainline_common"
+           remote="mainline" />
+  <project path="vendor/mainline"
+           name="android_vendor_mainline"
+           remote="mainline" />
+  <project path="external/minigbm-upstream"
+           name="android_external_minigbm-upstream"
+           remote="mainline" />
+  <project path="external/linux-firmware-mainline"
+           name="android_external_linux-firmware-mainline"
+           remote="mainline" />
+  <project path="external/libdrm-upstream"
+           name="android_external_libdrm-upstream"
+           remote="mainline" />
+  <project path="external/drm_hwcomposer-upstream"
+           name="android_external_drm_hwcomposer-upstream"
+           remote="mainline" />
+  <project path="external/mesa"
+           name="android_external_mesa"
+           remote="mainline" />
+  <project path="prebuilts/mesa-build-dep"
+           name="android_prebuilts_mesa-build-dep"
+           remote="mainline" />
+  <project path="external/mainline-hw-deps/alsa-lib"
+           name="android_external_alsa-lib"
+           remote="mainline" />
+  <project path="external/mainline-hw-deps/alsa-ucm-conf"
+           name="android_external_alsa-ucm-conf"
+           remote="mainline" />
+  <project path="kernel/mainline/configs"
+           name="android_kernel_mainline_configs"
+           remote="mainline" />
+
+  <!-- Upstream LineageOS projects not mirrored in Shinkai -->
+  <project path="external/libdisplay-info-upstream"
+           name="LineageOS/android_external_libdisplay-info-upstream"
+           remote="lineage-upstream" />
+  <project path="hardware/lineage/generic-ims"
+           name="LineageOS/android_hardware_lineage_generic-ims"
+           remote="lineage-upstream" />
+
+  <!-- Shinkai vendor/custom is currently unavailable (404); remove until accessible. -->
+  <remove-project name="ShinkaiProject/android_vendor_shinkai" />
+</manifest>

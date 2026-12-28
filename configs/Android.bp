@@ -1,0 +1,67 @@
+//
+// Copyright (C) 2022-2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+prebuilt_etc {
+    name: "init.rosemary.rc",
+    src: "init/init.rosemary.rc",
+    sub_dir: "init/hw",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.mt6785.rc",
+    src: "init/init.rosemary.rc",
+    sub_dir: "init/hw",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.recovery.rosemary.rc",
+    src: "init/init.recovery.rosemary.rc",
+    sub_dir: "init",
+    recovery: true,
+}
+
+prebuilt_etc {
+    name: "init.recovery.mt6785.rc",
+    src: "init/init.recovery.rosemary.rc",
+    sub_dir: "init",
+    recovery: true,
+}
+
+prebuilt_etc {
+    name: "ueventd.mt6785.rc",
+    src: "init/ueventd.mt6785.rc",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "ueventd.rosemary.rc",
+    src: "init/ueventd.mt6785.rc",
+    vendor: true,
+}
+
+// Single module owns both vendor and ramdisk install paths; the .ramdisk
+// variant is selected explicitly through PRODUCT_PACKAGES.
+prebuilt_etc {
+    name: "fstab.mt6785",
+    src: "fstab/fstab.mt6785",
+    vendor: true,
+    ramdisk_available: true,
+}
+
+prebuilt_etc {
+    name: "fstab.rosemary",
+    src: "fstab/fstab.mt6785",
+    vendor: true,
+    ramdisk_available: true,
+}
+
+prebuilt_etc {
+    name: "modules.load.normal",
+    src: "modprobe/modules.load.normal",
+    vendor: true,
+}

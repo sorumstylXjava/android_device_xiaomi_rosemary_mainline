@@ -1,0 +1,14 @@
+[
+  {
+    "repository": "android_device_mainline_common",
+    "target_path": "device/mainline/common",
+    "remote": "mainline",
+    "branch": "lineage-24.0"
+  },
+  {
+    "repository": "android_hardware_mainline_common",
+    "target_path": "hardware/mainline/common",
+    "remote": "mainline",
+    "branch": "lineage-24.0"
+  }
+]
