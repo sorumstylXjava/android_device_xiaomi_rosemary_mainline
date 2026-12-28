@@ -98,7 +98,7 @@ jobs:
           "$GITHUB_WORKSPACE/scripts/ci/build-soong.sh" ${{ inputs.targets || 'bootimage vendorimage' }}
 
       - name: Save ccache
-        if: ${{ (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') && (github.event_name != 'workflow_dispatch' || inputs.use_ccache != false) && steps.setup-env.outputs.ccache-hit != 'true' }}
+        if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') && (github.event_name != 'workflow_dispatch' || inputs.use_ccache != false) && steps.setup-env.outputs.ccache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ~/.cache/ccache
