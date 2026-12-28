@@ -47,6 +47,20 @@ mka shinkai -j$(nproc)
 `apply_platform_patches.sh` applies the Connectivity BPF SELinux compatibility
 patch (`patches/0001-connectivity-jniClatCoordinator-BPF-selinux-mismatch.patch`).
 
+## Updating the prebuilt kernel on GitHub
+
+The kernel can be rebuilt and committed here without downloading an artifact:
+
+1. Open **Actions → Update prebuilt Android kernel → Run workflow**.
+2. The workflow clones `sorumstylXjava/Linux-mainlane-rosemary` (default
+   `main`), builds the kernel with the Android config + Rust drivers, stages
+   `Image.gz`, DTB, flat `.ko` modules, `config`, `kernelrelease.txt`,
+   `SHA256SUMS`, and `modules.load.normal`, then commits them to this repo.
+
+The first push of the workflow file also triggers a build. If the push from a
+workflow fails, enable **Settings → Actions → General → Workflow permissions →
+Read and write permissions** for the repository.
+
 ## Boot logger
 
 `init.rosemary.rc` starts a oneshot `logcat` service on `boot`:
@@ -75,8 +89,20 @@ After a failed boot or bootloop, inspect `/metadata/boot_log.txt`.
 ## Known bringup TODOs
 
 - Verify on-device: ALSA card id/UID, UCM controls/jack name, PCM playback and
-  capture, DRM card ordering for `vendor.minigbm.device` (currently unset),
-  firmware paths, and module load order.
+  capture, Wi-Fi AIDL HAL, Bluetooth MAC/HCI, DRM card ordering for
+  `vendor.minigbm.device` (currently unset), firmware paths, and module load
+  order.
+- Factory MAC/BT address: `nvdata_mac` falls back to a stable serial-derived
+  address. To use the factory address, copy the read-only stock nvdata record
+  to `vendor/firmware/rosemary/nvdata/APCFG/APRDEB/{WIFI,BT_Addr}` in the
+  vendor repo (not present in stock firmware images).
+- Fingerprint: kernel driver `goodix_fp` is built, but no userspace fingerprint
+  HAL is included yet; `android.hardware.fingerprint.xml` is intentionally not
+  advertised until the HAL is implemented.
+- NFC: kernel `st-nci` modules are built, but firmware/config/HAL are not
+  included yet.
+- Telephony: `TARGET_RADIO_HAL` is unset; calls/SMS/data modem userspace is not
+  configured.
 - Remove `androidboot.selinux=permissive audit=0` after SELinux enforcing is
   verified.
 - Check `virtual_ab_ota`/VAB requirements (`dm-user`, snapuserd) if OTA parity

@@ -1,0 +1,284 @@
+name: Update prebuilt Android kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_ref:
+        description: Kernel branch or tag in sorumstylXjava/Linux-mainlane-rosemary
+        required: false
+        default: main
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/update-prebuilt-kernel.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-prebuilt-kernel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-update:
+    name: Build Linux 7.3.4-mt6785 kernel and commit prebuilt
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    env:
+      ARCH: arm64
+      LLVM: "1"
+      KERNEL_REPO: https://github.com/sorumstylXjava/Linux-mainlane-rosemary.git
+      KERNEL_REF: ${{ inputs.kernel_ref || 'main' }}
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1G
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: time_macros
+
+    steps:
+      - name: Checkout device tree
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc \
+            bison \
+            ccache \
+            clang \
+            cpio \
+            flex \
+            gcc \
+            kmod \
+            libclang-dev \
+            libelf-dev \
+            libssl-dev \
+            lld \
+            llvm \
+            make \
+            pkg-config \
+            python3 \
+            xz-utils
+          clang --version
+          ld.lld --version
+          ccache --version
+
+      - name: Install Rust toolchain for kernel drivers
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustup toolchain install stable --profile minimal --component rust-src
+          rustup default stable
+          if ! command -v bindgen >/dev/null 2>&1 || \
+             ! printf '%s\n' "$(bindgen --version | awk '{print $2}')" "0.71.1" | sort -V -C; then
+            cargo install --locked bindgen-cli
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          rustc --version
+          bindgen --version
+
+      - name: Clone kernel tree
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$KERNEL_REF" "$KERNEL_REPO" kernel-src
+          git -C kernel-src log -1 --oneline
+
+      - name: Restore ccache
+        id: ccache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: kernel-ccache-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            kernel-ccache-${{ runner.os }}-
+
+      - name: Configure Android kernel
+        run: |
+          set -euo pipefail
+          mkdir -p "$CCACHE_DIR"
+          cd kernel-src
+          cp configs/mt6785-rosemary.config .config
+          scripts/kconfig/merge_config.sh -m .config configs/mt6785-rosemary-android.config
+          make ARCH=arm64 LLVM=1 CC="ccache clang" olddefconfig
+
+          for sym in \
+            CONFIG_ANDROID_BINDER_IPC \
+            CONFIG_ANDROID_BINDERFS \
+            CONFIG_DMABUF_HEAPS \
+            CONFIG_DMABUF_HEAPS_SYSTEM \
+            CONFIG_DMABUF_HEAPS_CMA \
+            CONFIG_SW_SYNC \
+            CONFIG_F2FS_FS \
+            CONFIG_EROFS_FS \
+            CONFIG_EROFS_FS_XATTR \
+            CONFIG_EROFS_FS_SECURITY \
+            CONFIG_EROFS_FS_ZIP \
+            CONFIG_EROFS_FS_ZIP_LZMA \
+            CONFIG_EROFS_FS_ZIP_ZSTD \
+            CONFIG_FS_ENCRYPTION \
+            CONFIG_FS_VERITY \
+            CONFIG_DM_VERITY \
+            CONFIG_DM_VERITY_FEC \
+            CONFIG_SECURITY_SELINUX \
+            CONFIG_SECURITY_SELINUX_DEVELOP \
+            CONFIG_PSI \
+            CONFIG_CPUSETS \
+            CONFIG_MEMCG \
+            CONFIG_RUST
+          do
+            grep -qx "$sym=y" .config || {
+              echo "::error::missing $sym=y in .config"
+              exit 1
+            }
+          done
+          for sym in CONFIG_REGULATOR_WL2866D CONFIG_CHARGER_LN8000; do
+            grep -qx "$sym=m" .config || {
+              echo "::error::missing $sym=m in .config"
+              exit 1
+            }
+          done
+          if grep -qx 'CONFIG_ANDROID_BINDER_IPC_RUST=y' .config; then
+            echo "::error::Rust binder must stay disabled (C binder is used)"
+            exit 1
+          fi
+          grep -Eq '^CONFIG_LSM=".*selinux.*"' .config || {
+            echo "::error::SELinux is missing from CONFIG_LSM"
+            exit 1
+          }
+
+          echo "KBUILD_BUILD_TIMESTAMP=$(git show -s --format=%cI HEAD)" >> "$GITHUB_ENV"
+          echo "KBUILD_BUILD_USER=github-actions" >> "$GITHUB_ENV"
+          echo "KBUILD_BUILD_HOST=github-actions" >> "$GITHUB_ENV"
+          echo "Kernel release: $(make -s ARCH=arm64 LLVM=1 kernelrelease)"
+
+      - name: Build kernel and modules
+        run: |
+          set -euo pipefail
+          cd kernel-src
+          make -j"$(nproc)" ARCH=arm64 LLVM=1 CC="ccache clang" Image Image.gz modules
+
+      - name: Build rosemary DTB
+        run: |
+          set -euo pipefail
+          cd kernel-src
+          make -j"$(nproc)" ARCH=arm64 LLVM=1 CC="ccache clang" mediatek/mt6785-xiaomi-rosemary.dtb
+
+      - name: Stage prebuilt kernel artifacts in device tree
+        run: |
+          set -euo pipefail
+          KERNEL_RELEASE="$(make -s -C kernel-src ARCH=arm64 LLVM=1 kernelrelease)"
+          echo "Kernel release: $KERNEL_RELEASE"
+
+          rm -rf /tmp/rosemary-dist
+          mkdir -p /tmp/rosemary-dist
+          cp kernel-src/arch/arm64/boot/Image.gz /tmp/rosemary-dist/Image.gz
+          cp kernel-src/arch/arm64/boot/dts/mediatek/mt6785-xiaomi-rosemary.dtb /tmp/rosemary-dist/
+          cp kernel-src/.config /tmp/rosemary-dist/config
+          printf '%s\n' "$KERNEL_RELEASE" > /tmp/rosemary-dist/kernelrelease.txt
+
+          make -C kernel-src ARCH=arm64 LLVM=1 CC="ccache clang" \
+            INSTALL_MOD_PATH=/tmp/rosemary-dist/modules-root modules_install
+          MODS_DIR="/tmp/rosemary-dist/modules-root/lib/modules/$KERNEL_RELEASE"
+          FILTERED_ROOT="/tmp/rosemary-dist/modules-filtered"
+          FILTERED_DIR="$FILTERED_ROOT/lib/modules/$KERNEL_RELEASE"
+          mkdir -p "$FILTERED_DIR/kernel"
+
+          while IFS= read -r rel; do
+            case "$rel" in
+              ''|'#'*) continue ;;
+            esac
+            src="$MODS_DIR/kernel/$rel"
+            if [ ! -f "$src" ]; then
+              echo "::error::module list entry was not built: $rel"
+              exit 1
+            fi
+            install -D -m 0644 "$src" "$FILTERED_DIR/kernel/$rel"
+          done < kernel-src/configs/mt6785-rosemary-modules.txt
+
+          cp "$MODS_DIR"/modules.builtin* "$MODS_DIR"/modules.order "$FILTERED_DIR/"
+          depmod -b "$FILTERED_ROOT" "$KERNEL_RELEASE"
+          tar -C "$FILTERED_ROOT" -cJf /tmp/rosemary-dist/modules.tar.xz lib/modules
+
+          (
+            cd /tmp/rosemary-dist
+            sha256sum \
+              Image.gz \
+              mt6785-xiaomi-rosemary.dtb \
+              modules.tar.xz \
+              config \
+              kernelrelease.txt > SHA256SUMS
+          )
+
+          # Replace flat prebuilt-kernel contents expected by device.mk.
+          rm -f prebuilt-kernel/*.ko
+          cp /tmp/rosemary-dist/Image.gz prebuilt-kernel/Image.gz
+          cp /tmp/rosemary-dist/config prebuilt-kernel/config
+          cp /tmp/rosemary-dist/kernelrelease.txt prebuilt-kernel/kernelrelease.txt
+          cp /tmp/rosemary-dist/SHA256SUMS prebuilt-kernel/SHA256SUMS
+          mkdir -p prebuilt-kernel/dtb
+          cp /tmp/rosemary-dist/mt6785-xiaomi-rosemary.dtb prebuilt-kernel/dtb/mt6785-xiaomi-rosemary.dtb
+
+          python3 - <<'PY'
+          from pathlib import Path
+          moddir = Path('/tmp/rosemary-dist/modules-filtered/lib/modules') / Path(
+              '/tmp/rosemary-dist/kernelrelease.txt').read_text().strip()
+          out = Path('prebuilt-kernel')
+          kos = {p.name: p for p in moddir.rglob('*.ko')}
+          order = [
+              line.strip().split('/')[-1]
+              for line in (moddir / 'modules.order').read_text().splitlines()
+              if line.strip()
+          ]
+          seen = []
+          for name in order:
+              if name in kos and name not in seen:
+                  seen.append(name)
+          for name in sorted(kos):
+              if name not in seen:
+                  seen.append(name)
+          for name, p in kos.items():
+              (out / name).write_bytes(p.read_bytes())
+          (Path('configs/modprobe') / 'modules.load.normal').write_text(
+              '# Vendor kernel modules loaded by dlkm_loader_mainline.\n' +
+              ''.join(f'{n}\n' for n in seen))
+          print(f'Staged {len(kos)} modules, listed {len(seen)}')
+          assert len(kos) == len(seen)
+          PY
+
+          echo "Packaged modules: $(find prebuilt-kernel -maxdepth 1 -name '*.ko' | wc -l)"
+          cat prebuilt-kernel/kernelrelease.txt
+
+      - name: Commit and push prebuilt kernel
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prebuilt-kernel configs/modprobe/modules.load.normal
+          if git diff --cached --quiet; then
+            echo "Prebuilt kernel unchanged; nothing to commit"
+          else
+            KERNEL_RELEASE="$(cat prebuilt-kernel/kernelrelease.txt)"
+            git commit -m "kernel: update prebuilt to $KERNEL_RELEASE"
+            git push origin HEAD:main
+            echo "Pushed prebuilt kernel $KERNEL_RELEASE"
+          fi
+
+      - name: ccache stats
+        if: always()
+        run: ccache -s
+
+      - name: Save ccache
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: kernel-ccache-${{ runner.os }}-${{ github.run_id }}
