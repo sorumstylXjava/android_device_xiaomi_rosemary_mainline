@@ -1,6 +1,6 @@
 # Xiaomi rosemary mainline device tree
 
-Mainline Linux 7.3.4 + mainline/common Android 17 (Shinkai Project / LineageOS 24)
+Mainline Linux 7.3.4 + mainline/common Android 17 (PixelOS)
 port for POCO M5s / Redmi Note 10S (`rosemary`, MT6785).
 
 ## Layout
@@ -29,19 +29,18 @@ port for POCO M5s / Redmi Note 10S (`rosemary`, MT6785).
 - `rosemary/BoardConfig.mk`: nested wrapper so AOSP `board_config.mk` finds
   this tree while `PRODUCT_DEVICE := rosemary`.
 - `local_manifests/rosemary_mainline.xml`: repo manifest additions for the
-  mainline common stack and dependencies, plus device/vendor projects and the
-  `vendor/custom` removal workaround.
+  mainline common stack and dependencies plus device/vendor projects.
 
 ## Building
 
-After syncing Shinkai with the local manifest (which fetches device/vendor and
-the mainline dependencies):
+After syncing PixelOS (`android_manifest` branch `seventeen-qpr2`) with the
+local manifest (which fetches device/vendor and the mainline dependencies):
 
 ```bash
 source build/envsetup.sh
 breakfast rosemary
 device/xiaomi/rosemary_mainline/scripts/apply_platform_patches.sh
-mka shinkai -j$(nproc)
+m pixelos -j$(nproc)
 ```
 
 `apply_platform_patches.sh` applies the Connectivity BPF SELinux compatibility
@@ -81,8 +80,9 @@ After a failed boot or bootloop, inspect `/metadata/boot_log.txt`.
 - DTBO is not built or used: DTB is embedded in the boot image
   (`BOARD_INCLUDE_DTB_IN_BOOTIMG=true`). Run `fastboot erase dtbo` before first
   boot to drop the stock overlay.
-- `ShinkaiProject/android_vendor_shinkai` (`vendor/custom`) is currently
-  404/private; the local manifest removes it until accessible.
+- PixelOS `vendor/custom` (`PixelOS-AOSP/android_vendor_custom`, branch
+  `seventeen-qpr2`) is synced by the PixelOS manifest; the product is
+  `custom_rosemary` (`custom_rosemary.mk`).
 - Device/vendor GitHub repos are published under `sorumstylXjava` and referenced
   by `local_manifests/rosemary_mainline.xml` (branch `main`).
 

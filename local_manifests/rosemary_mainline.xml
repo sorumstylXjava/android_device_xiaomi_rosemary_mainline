@@ -58,14 +58,11 @@
            name="android_kernel_mainline_configs"
            remote="mainline" />
 
-  <!-- Upstream LineageOS projects not mirrored in Shinkai -->
+  <!-- Upstream LineageOS projects used by the mainline stack on PixelOS -->
   <project path="external/libdisplay-info-upstream"
            name="LineageOS/android_external_libdisplay-info-upstream"
            remote="lineage-upstream" />
   <project path="hardware/lineage/generic-ims"
            name="LineageOS/android_hardware_lineage_generic-ims"
            remote="lineage-upstream" />
-
-  <!-- Shinkai vendor/custom is currently unavailable (404); remove until accessible. -->
-  <remove-project name="ShinkaiProject/android_vendor_shinkai" />
 </manifest>

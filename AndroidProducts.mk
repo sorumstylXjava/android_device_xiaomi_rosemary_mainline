@@ -5,7 +5,4 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/lineage_rosemary.mk
-
-$(foreach build_type, user userdebug eng, \
-    $(eval COMMON_LUNCH_CHOICES += lineage_rosemary-$(build_type)))
+    $(LOCAL_DIR)/custom_rosemary.mk
