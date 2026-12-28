@@ -53,20 +53,6 @@ TARGET_CPU_ABI2 :=
 TARGET_CPU_VARIANT := generic
 TARGET_CPU_VARIANT_RUNTIME := cortex-a76
 
-TARGET_2ND_ARCH := arm
-TARGET_2ND_ARCH_VARIANT := armv8-2a
-TARGET_2ND_CPU_ABI := armeabi-v7a
-TARGET_2ND_CPU_ABI2 := armeabi
-TARGET_2ND_CPU_VARIANT := generic
-TARGET_2ND_CPU_VARIANT_RUNTIME := cortex-a55
-
-# Enable 64-bit for non-zygote
-ZYGOTE_FORCE_64 := true
-
-# 64-bit mediaserver/drmserver
-TARGET_DYNAMIC_64_32_MEDIASERVER := true
-TARGET_DYNAMIC_64_32_DRMSERVER := true
-
 # Boot image v2 (rosemary stock layout, no separate DTBO overlay)
 BOARD_BOOT_HEADER_VERSION := 2
 BOARD_KERNEL_PAGESIZE := 2048
