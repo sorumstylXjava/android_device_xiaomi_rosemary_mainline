@@ -7,7 +7,7 @@ CONNECTIVITY_DIR="$TOP/packages/modules/Connectivity"
 PATCH_FILE="$DEVICE_DIR/patches/0001-connectivity-jniClatCoordinator-BPF-selinux-mismatch.patch"
 
 if [ ! -d "$CONNECTIVITY_DIR" ]; then
-    echo "error: $CONNECTIVITY_DIR not found (sync the Shinkai tree first)" >&2
+    echo "error: $CONNECTIVITY_DIR not found (sync the PixelOS tree first)" >&2
     exit 1
 fi
 
