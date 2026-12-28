@@ -8,7 +8,7 @@ boot image.
 import struct
 import sys
 
-DT_TABLE_MAGIC = 0x1EABB7D7
+DT_TABLE_MAGIC = 0xD7B7AB1E
 HEADER_SIZE = 0x20
 ENTRY_SIZE = 0x20
 ENTRIES_OFFSET = 0x20
@@ -21,8 +21,9 @@ def main() -> None:
     raw = open(sys.argv[1], "rb").read()
     if raw[:4] != b"\xd0\x0d\xfe\xed":
         raise SystemExit(f"{sys.argv[1]} is not a raw FDT blob")
+    # MediaTek dt_table fields are big-endian (verified against stock rosemary dtbo/boot DTB).
     header = struct.pack(
-        "<8I",
+        ">8I",
         DT_TABLE_MAGIC,
         DT_OFFSET + len(raw),  # total_size
         HEADER_SIZE,
@@ -33,7 +34,7 @@ def main() -> None:
         0,  # version
     )
     entry = struct.pack(
-        "<8I",
+        ">8I",
         len(raw),
         DT_OFFSET,
         0,  # id
