@@ -51,8 +51,8 @@ After a failed boot or bootloop, inspect `/metadata/boot_log.txt`.
   boot to drop the stock overlay.
 - `ShinkaiProject/android_vendor_shinkai` (`vendor/custom`) is currently
   404/private; the local manifest removes it until accessible.
-- Device/vendor GitHub repos under `sorumstylXjava` must be created and pushed
-  before `repo sync` can fetch them.
+- Device/vendor GitHub repos are published under `sorumstylXjava` and referenced
+  by `local_manifests/rosemary_mainline.xml` (branch `main`).
 
 ## Known bringup TODOs
 
