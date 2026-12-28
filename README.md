@@ -29,8 +29,22 @@ port for POCO M5s / Redmi Note 10S (`rosemary`, MT6785).
   mainline common stack and dependencies, plus device/vendor projects and the
   `vendor/custom` removal workaround.
 
-## Boot logger
+## Building
 
+After syncing Shinkai with the local manifest (which fetches device/vendor and
+the mainline dependencies):
+
+```bash
+source build/envsetup.sh
+breakfast rosemary
+device/xiaomi/rosemary_mainline/scripts/apply_platform_patches.sh
+mka shinkai -j$(nproc)
+```
+
+`apply_platform_patches.sh` applies the Connectivity BPF SELinux compatibility
+patch (`patches/0001-connectivity-jniClatCoordinator-BPF-selinux-mismatch.patch`).
+
+## Boot logger
 `init.rosemary.rc` starts a oneshot `logcat` service on `boot`:
 
 ```
