@@ -103,6 +103,7 @@ runs:
         echo "CLANG_DIR=$CLANG_DIR" >> "$GITHUB_ENV"
         echo "CLANG_VERSION=${{ inputs.clang_version }}" >> "$GITHUB_ENV"
         echo "LLVM_PREBUILTS_VERSION=clang-${{ inputs.clang_version }}" >> "$GITHUB_ENV"
+        echo "LLVM_BINDGEN_PREBUILTS_VERSION=clang-${{ inputs.clang_version }}" >> "$GITHUB_ENV"
         "$CLANG_DIR/bin/clang" --version | head -n 2
         test -f "$CLANG_DIR/android_libc++/platform/aarch64/lib/libc++_static.a" \
           || { echo "FATAL: cached Clang is missing libc++_static.a"; exit 1; }
