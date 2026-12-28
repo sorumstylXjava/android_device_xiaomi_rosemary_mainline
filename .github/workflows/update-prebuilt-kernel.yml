@@ -224,7 +224,9 @@ jobs:
           cp /tmp/rosemary-dist/kernelrelease.txt prebuilt-kernel/kernelrelease.txt
           cp /tmp/rosemary-dist/SHA256SUMS prebuilt-kernel/SHA256SUMS
           mkdir -p prebuilt-kernel/dtb
-          cp /tmp/rosemary-dist/mt6785-xiaomi-rosemary.dtb prebuilt-kernel/dtb/mt6785-xiaomi-rosemary.dtb
+          python3 scripts/mkdtimg_mtk.py \
+            /tmp/rosemary-dist/mt6785-xiaomi-rosemary.dtb \
+            prebuilt-kernel/dtb/mt6785-xiaomi-rosemary.dtb
 
           python3 - <<'PY'
           from pathlib import Path
