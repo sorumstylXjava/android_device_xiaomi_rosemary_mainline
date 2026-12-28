@@ -23,6 +23,7 @@ clk-mt6359-clkbuf.ko
 mtk-uart-apdma.ko
 mtk-devapc.ko
 mtk-svs.ko
+wl2866d.ko
 wmt_drv.ko
 nvdata_mac.ko
 wlan_gen4m.ko
@@ -71,6 +72,7 @@ v4l2-h264.ko
 v4l2-mem2mem.ko
 v4l2-vp9.ko
 videodev.ko
+ln8000_charger.ko
 mt6359_gauge.ko
 mediatek-cpufreq-hw.ko
 mtk_scp.ko
