@@ -7,6 +7,9 @@ port for POCO M5s / Redmi Note 10S (`rosemary`, MT6785).
 
 - `prebuilt-kernel/`: `Image.gz`, `dtb/mt6785-xiaomi-rosemary.dtb`, 152 flat
   `.ko` modules, kernel `config`, `kernelrelease.txt`, `SHA256SUMS`.
+  Kernel release `7.3.4-mt6785-g2fe05c4ad3a0`, built by GitHub Actions run
+  `52194171311` from kernel commit `2fe05c4ad` (includes Android compat
+  patches: fs_struct v7.3 fix, USB configfs uevent, memfd-ashmem-shim).
 - `configs/modprobe/modules.load.normal`: all 152 packaged module basenames in
   `modules.order` order; `dlkm_loader_mainline` loads them from
   `/vendor/lib/modules/modules.load`.
@@ -45,6 +48,7 @@ mka shinkai -j$(nproc)
 patch (`patches/0001-connectivity-jniClatCoordinator-BPF-selinux-mismatch.patch`).
 
 ## Boot logger
+
 `init.rosemary.rc` starts a oneshot `logcat` service on `boot`:
 
 ```
@@ -70,13 +74,10 @@ After a failed boot or bootloop, inspect `/metadata/boot_log.txt`.
 
 ## Known bringup TODOs
 
-- Apply the shared kernel patches from
-  `device/mainline/common/docs/KERNEL_PATCHES.md` (USB configfs uevent,
-  memfd-ashmem-shim, shmem ioctl), then rebuild the prebuilt kernel.
-- Apply LineageOS change 494663 to `packages/modules/Connectivity`
-  (BPF SELinux context mismatch on v7.2+ kernels).
 - Verify on-device: ALSA card id/UID, UCM controls/jack name, PCM playback and
   capture, DRM card ordering for `vendor.minigbm.device` (currently unset),
   firmware paths, and module load order.
+- Remove `androidboot.selinux=permissive audit=0` after SELinux enforcing is
+  verified.
 - Check `virtual_ab_ota`/VAB requirements (`dm-user`, snapuserd) if OTA parity
   with stock is needed.
