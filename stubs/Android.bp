@@ -1446,38 +1446,7 @@ java_library {
     system_modules: "none",
 }
 
-// bionic's libc_common_shared whole_static_libs reference these two Rust
-// runtime crates. They are implementation details of AOSP's Rust stdlib
-// wiring; recovery never uses them directly, so empty rlib stubs satisfy
-// analysis/link until the real crates are needed.
-rust_library {
-    name: "libbionic_panic_abort",
-    min_sdk_version: "31",
-    crate_name: "bionic_panic_abort",
-    srcs: ["panic_abort.rs"],
-    edition: "2021",
-    no_stdlibs: true,
-    recovery_available: true,
-    vendor_available: true,
-    apex_available: [
-        "//apex_available:platform",
-        "//apex_available:anyapex",
-    ],
-}
-rust_library {
-    name: "liblibc_alloc_rust",
-    min_sdk_version: "31",
-    crate_name: "libc_alloc_rust",
-    srcs: ["libc_alloc.rs"],
-    edition: "2021",
-    no_stdlibs: true,
-    recovery_available: true,
-    vendor_available: true,
-    apex_available: [
-        "//apex_available:platform",
-        "//apex_available:anyapex",
-    ],
-}
+// libbionic_panic_abort and liblibc_alloc_rust now come from system/librustutils/no_std.
 
 // assemble_vintf only includes libvts_vintf_test_common/common.h; it does not
 // call any of its functions. Stub the static lib and header so the host tool
