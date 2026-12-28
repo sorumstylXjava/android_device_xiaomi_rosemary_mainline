@@ -23,12 +23,12 @@ TARGET_GRAPHICS_ALLOCATOR_HAL := minigbm-upstream
 TARGET_GRAPHICS_COMPOSER_HAL := drm_hwcomposer
 TARGET_MINIGBM_PLATFORM := generic
 
-# Audio: mainline ALSA/AIDL HAL with custom UCM2 profile
+# Audio: mainline ALSA/AIDL HAL with custom UCM2 profile and built-in
+# Bluetooth audio module/provider (disable_bluetooth left false).
 TARGET_AUDIO_HAL := mainline
 TARGET_AUDIO_EFFECT_HAL := legacy
 TARGET_AUDIO_POLICY := none
 TARGET_AUDIO_MAINLINE_UCM_PROFILES := none
-$(call soong_config_set_bool,mainline_audio,disable_bluetooth,true)
 
 # Other mainline HAL choices
 TARGET_BLUETOOTH_HAL := default-aidl
