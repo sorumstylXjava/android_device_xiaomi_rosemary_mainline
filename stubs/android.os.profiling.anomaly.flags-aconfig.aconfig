@@ -1,0 +1,9 @@
+package: "android.os.profiling.anomaly.flags"
+container: "system"
+
+flag {
+    name: "anomaly_detector_core_c"
+    namespace: "stub"
+    description: "Placeholder flag for reduced vendor tree"
+    bug: "0"
+}

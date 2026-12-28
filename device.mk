@@ -23,18 +23,19 @@ TARGET_GRAPHICS_ALLOCATOR_HAL := minigbm-upstream
 TARGET_GRAPHICS_COMPOSER_HAL := drm_hwcomposer
 TARGET_MINIGBM_PLATFORM := generic
 
-# Audio: mainline ALSA/AIDL HAL with custom UCM2 profile and built-in
-# Bluetooth audio module/provider (disable_bluetooth left false).
+# Audio: mainline ALSA/AIDL HAL with custom UCM2 profile.
+# Bluetooth audio is disabled for first-boot bringup.
 TARGET_AUDIO_HAL := mainline
 TARGET_AUDIO_EFFECT_HAL := legacy
 TARGET_AUDIO_POLICY := none
 TARGET_AUDIO_MAINLINE_UCM_PROFILES := none
+$(call soong_config_set_bool,mainline_audio,disable_bluetooth,true)
 
 # Other mainline HAL choices
-TARGET_BLUETOOTH_HAL := default-aidl
+# Bluetooth and camera are disabled for first-boot bringup.
+TARGET_BLUETOOTH_HAL := none
 TARGET_BOOT_HAL := default
-TARGET_CAMERA_PROVIDER_HAL := mainline
-TARGET_CAMERA_PROVIDER_HAL_MAINLINE_HWDB := true
+TARGET_CAMERA_PROVIDER_HAL := none
 TARGET_GATEKEEPER_HAL := software-aidl
 TARGET_HEALTH_HAL := default-aidl
 TARGET_LIGHT_HAL := lineage
@@ -113,8 +114,10 @@ PRODUCT_COPY_FILES += \
 
 # Wi-Fi: MTK gen4m cfg80211 driver + AOSP AIDL Wi-Fi HAL; supplicant/hostapd
 # come from the mainline/common wpa_supplicant APEX.
-PRODUCT_PACKAGES += \
-    android.hardware.wifi-service
+# Disabled for first-boot slim build: android.hardware.wifi-service needs
+# frameworks/opt/net/wifi + external/libnl, which are not in the slim manifest.
+# PRODUCT_PACKAGES += \
+#     android.hardware.wifi-service
 
 # UCM2 profiles for mt6785_mt6359 (card driver name)
 PRODUCT_COPY_FILES += \

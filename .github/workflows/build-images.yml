@@ -1,0 +1,190 @@
+name: Build Rosemary Boot & Vendor Images
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Android.bp'
+      - 'AndroidProducts.mk'
+      - 'BoardConfig.mk'
+      - 'device.mk'
+      - 'lineage_rosemary_mainline.mk'
+      - 'rosemary/BoardConfig.mk'
+      - 'configs/**'
+      - 'properties/**'
+      - 'prebuilt-kernel/**'
+      - 'patches/**'
+      - 'local_manifests/common_base.xml'
+      - 'local_manifests/vendor_hals.xml'
+      - 'scripts/ci/**'
+      - 'clang_overlay/**'
+      - 'stubs/**'
+      - '.github/actions/aosp-slim-env/**'
+      - '.github/workflows/build-images.yml'
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: 'Make targets to build'
+        required: false
+        default: 'bootimage vendorimage'
+      use_ccache:
+        description: 'Enable ccache'
+        required: false
+        default: true
+        type: boolean
+      publish_release:
+        description: 'Publish to rolling ci-images release'
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: rosemary-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: write
+      actions: write
+
+    steps:
+      - name: Checkout device tree
+        uses: actions/checkout@v6
+
+      - name: Setup common AOSP slim build environment
+        id: setup-env
+        uses: ./.github/actions/aosp-slim-env
+        with:
+          fastfree_target_gb: '50'
+          with_vendor_hals: 'true'
+          use_ccache: ${{ github.event_name != 'workflow_dispatch' || inputs.use_ccache != false }}
+          ccache_key_id: rosemary-vendor
+
+      - name: Build bootimage + vendorimage
+        id: compile
+        timeout-minutes: 200
+        env:
+          TARGET_GRAPHICS: mesa
+          TARGET_GRAPHICS_EGL: mesa
+          TARGET_GRAPHICS_VULKAN: none
+          TARGET_MESA_ENABLE_SOFTWARE_RENDERER: 'false'
+          TARGET_GRAPHICS_ALLOCATOR_HAL: minigbm-upstream
+          TARGET_MINIGBM_UPSTREAM_INSIDE_APEX: 'false'
+          TARGET_GRAPHICS_COMPOSER_HAL: drm_hwcomposer
+          TARGET_HEALTH_HAL: default-aidl
+          TARGET_LIGHT_HAL: lineage
+          TARGET_LIGHT_HAL_SCAN_FOR_BACKLIGHT_DEVICES: 'true'
+          TARGET_POWER_HAL: default-aidl
+          TARGET_MEMTRACK_HAL: default-aidl
+          TARGET_VIBRATOR_HAL: mainline
+          TARGET_USB_HAL: lineage-basic
+          TARGET_USB_GADGET_HAL: mainline
+          TARGET_USB_INIT_SCRIPT: mainline
+          TARGET_SENSORS_HAL: mainline
+          TARGET_SENSORS_HAL_MAINLINE_VIRTUAL_BACKEND: 'false'
+          TARGET_AUDIO_HAL: mainline
+          TARGET_AUDIO_MAINLINE_UCM_PROFILES: none
+          TARGET_AUDIO_EFFECT_HAL: legacy
+          TARGET_AUDIO_POLICY: none
+          TARGET_BLUETOOTH_HAL: none
+          TARGET_CAMERA_PROVIDER_HAL: none
+          TARGET_HOSTAPD_AND_WPA_SUPPLICANT_FORM: none
+          TARGET_ENABLE_FBKEYBOARD: 'false'
+          TARGET_SUPPORTS_HARDWARE_BACKED_SECURITY: 'true'
+        run: |
+          "$GITHUB_WORKSPACE/scripts/ci/build-soong.sh" ${{ inputs.targets || 'bootimage vendorimage' }}
+
+      - name: Save ccache
+        if: ${{ (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') && (github.event_name != 'workflow_dispatch' || inputs.use_ccache != false) && steps.setup-env.outputs.ccache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-los24-rosemary-vendor-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}
+
+      - name: Verify & package boot.img + vendor.img
+        run: |
+          OUT="$GITHUB_WORKSPACE/los/out/target/product/rosemary"
+          PKG="$GITHUB_WORKSPACE/pkg-images"
+          mkdir -p "$PKG"
+          ls -lh "$OUT"/*.img || true
+          for img in boot.img vendor.img; do
+            test -f "$OUT/$img" || { echo "FATAL: missing $img in $OUT"; exit 1; }
+            cp -f "$OUT/$img" "$PKG/"
+          done
+
+          python3 - "$PKG/boot.img" <<'PY'
+          import struct, sys
+          data = open(sys.argv[1], "rb").read()
+          assert data[:8] == b"ANDROID!", f"Bad boot magic: {data[:8]!r}"
+          kernel_size = struct.unpack_from("<I", data, 8)[0]
+          ramdisk_size = struct.unpack_from("<I", data, 16)[0]
+          hdr_ver = struct.unpack_from("<I", data, 40)[0]
+          print(f"boot.img: header_v={hdr_ver} kernel_size={kernel_size} ramdisk_size={ramdisk_size}")
+          assert kernel_size > 1024 * 1024, "kernel missing from boot.img"
+          assert ramdisk_size > 1024 * 1024, "ramdisk missing from boot.img"
+          PY
+
+          RAW_IMG="$RUNNER_TEMP/vendor.raw.img"
+          if file "$PKG/vendor.img" | grep -qi "Android sparse"; then
+            simg2img "$PKG/vendor.img" "$RAW_IMG"
+          else
+            cp -f "$PKG/vendor.img" "$RAW_IMG"
+          fi
+          echo "=== /vendor/lib/modules (head) ==="
+          debugfs -R "ls -l lib/modules" "$RAW_IMG" 2>/dev/null | head -30 || true
+          echo "=== /vendor/lib64/egl ==="
+          debugfs -R "ls -l lib64/egl" "$RAW_IMG" 2>/dev/null || true
+          echo "=== /vendor/bin/hw ==="
+          debugfs -R "ls -l bin/hw" "$RAW_IMG" 2>/dev/null || true
+          for p in \
+            lib/modules/modules.load \
+            lib/modules/wlan_gen4m.ko \
+            lib64/egl/libEGL_mesa.so \
+            lib64/libgallium_dri.so \
+            etc/alsa/ucm2/MediaTek/mt6785_mt6359/mt6785_mt6359.conf \
+            firmware/WMT_SOC.cfg \
+            apex/com.android.hardware.audio.mainline.apex; do
+            debugfs -R "stat $p" "$RAW_IMG" 2>&1 | grep -q "Inode:" \
+              || { echo "FATAL: missing $p in vendor.img"; exit 1; }
+          done
+          rm -f "$RAW_IMG"
+
+          (
+            cd "$PKG"
+            sha256sum *.img > sha256sums.txt
+            cat sha256sums.txt
+          )
+          TAR="$GITHUB_WORKSPACE/rosemary-boot-vendor-images.tar.xz"
+          XZ_OPT="-6 -T0" tar -cJf "$TAR" -C "$PKG" .
+          ls -lh "$TAR"
+
+      - name: Upload boot & vendor artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: rosemary-boot-vendor-images
+          path: rosemary-boot-vendor-images.tar.xz
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish rolling ci-images release
+        if: ${{ inputs.publish_release != false }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAR="$GITHUB_WORKSPACE/rosemary-boot-vendor-images.tar.xz"
+          SUM="$GITHUB_WORKSPACE/pkg-images/sha256sums.txt"
+          NOTES="Slim CI boot.img + vendor.img for rosemary mainline (run ${GITHUB_RUN_ID}, commit ${GITHUB_SHA::7})."
+          if gh release view ci-images -R "$REPO" >/dev/null 2>&1; then
+            gh release upload ci-images -R "$REPO" "$TAR" "$SUM" --clobber
+            gh release edit ci-images -R "$REPO" --notes "$NOTES"
+          else
+            gh release create ci-images -R "$REPO" "$TAR" "$SUM" \
+              --title "Rosemary mainline CI images (ci-images)" \
+              --notes "$NOTES" \
+              --prerelease
+          fi

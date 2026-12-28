@@ -1,0 +1,9 @@
+package: "com.android.npumanager"
+container: "system"
+
+flag {
+    name: "npumanager_enabled"
+    namespace: "stub"
+    description: "Placeholder flag for reduced vendor tree"
+    bug: "0"
+}
