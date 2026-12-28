@@ -131,6 +131,7 @@ jobs:
             CONFIG_SECURITY_SELINUX_DEVELOP \
             CONFIG_PSI \
             CONFIG_CPUSETS \
+            CONFIG_CPUSETS_V1 \
             CONFIG_MEMCG \
             CONFIG_RUST
           do
