@@ -32,6 +32,7 @@
   <project path="hardware/libhardware_legacy" name="platform/hardware/libhardware_legacy" remote="aosp" />
   <project path="system/media" name="platform/system/media" remote="aosp" />
   <project path="system/keymint" name="platform/system/keymint" remote="aosp" />
+  <project path="system/librustutils" name="platform/system/librustutils" remote="aosp" />
   <project path="external/rust/crates/openssl" name="platform/external/rust/crates/openssl" remote="aosp" />
   <project path="system/security" name="LineageOS/android_system_security" remote="lineage" />
   <project path="hardware/lineage/interfaces" name="LineageOS/android_hardware_lineage_interfaces" remote="lineage" />
