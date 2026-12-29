@@ -21,6 +21,9 @@ on:
       - 'stubs/**'
       - '.github/actions/aosp-slim-env/**'
       - '.github/workflows/build-images.yml'
+  workflow_run:
+    workflows: ["Update prebuilt Android kernel"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       targets:
@@ -44,6 +47,7 @@ concurrency:
 
 jobs:
   build-images:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     permissions:
